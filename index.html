@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Skill Quiz Contest</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; user-select: none; }
+    body { margin: 0; background: #111827; color: #f9fafb; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px; }
+    .card { width: 100%; max-width: 540px; background: #1f2937; border-radius: 14px; padding: 24px; box-shadow: 0 12px 30px rgba(0,0,0,0.45); }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; font-size: 14px; }
+    .timer { background: #dc2626; color: #fff; padding: 6px 12px; border-radius: 999px; font-weight: bold; }
+    .question { font-size: 18px; font-weight: bold; margin-bottom: 16px; line-height: 1.45; }
+    .options { display: flex; flex-direction: column; gap: 10px; }
+    button.opt { text-align: left; padding: 12px 14px; border-radius: 10px; border: 1px solid #374151; background: #111827; color: #f9fafb; cursor: pointer; font-size: 15px; }
+    button.opt:hover { border-color: #3b82f6; background: #1e3a8a; }
+    .primary-btn { width: 100%; margin-top: 18px; padding: 12px; border: none; border-radius: 10px; background: #10b981; color: #06281e; font-weight: bold; font-size: 16px; cursor: pointer; }
+    input { width: 100%; padding: 11px; border-radius: 8px; border: 1px solid #4b5563; background: #111827; color: #fff; margin-bottom: 12px; font-size: 15px; }
+    .summary-box { background: #111827; padding: 14px; border-radius: 10px; margin-top: 14px; line-height: 1.75; font-size: 14px; }
+    .sync-msg { font-size: 13px; color: #9ca3af; margin-top: 12px; }
+  </style>
+</head>
+<body oncopy="return false" oncut="return false" oncontextmenu="return false">
+  <div class="card" id="app">
+    <h2>Paid Quiz Contest</h2>
+    <p>Apna naam aur WhatsApp/TID number likh kar quiz shuru karein. Kul 10 sawalat hain aur har sawal ke liye 10 seconds milenge.</p>
+    <input type="text" id="playerName" placeholder="Apna naam likhein (e.g. Ali Raza)" />
+    <input type="text" id="playerId" placeholder="WhatsApp / Payment TID" />
+    <button class="primary-btn" onclick="startQuiz()">Start Quiz</button>
+  </div>
+
+  <script>
+    // Apna Google Apps Script Web App URL yahan paste karein
+    const GOOGLE_SCRIPT_URL = https://script.google.com/macros/s/AKfycbyB_yFKf9R23KajA1T1WgPVN4ntz6Le7n2AxO3DkZ47IxtIcHMU6hClHzh8H6Fu9eH5/exec
+
+    const questions = [
+      { q: "1. Pakistan ka sab se bara shehar abadi ke lehaz se konsa hai?", opts: ["Lahore", "Karachi", "Faisalabad", "Multan"], ans: 1 },
+      { q: "2. Suraj kis simt se nikalta hai?", opts: ["Maghrib", "Shumal", "Mashriq", "Junub"], ans: 2 },
+      { q: "3. Ek minute mein kitne seconds hote hain?", opts: ["30", "60", "90", "120"], ans: 1 },
+      { q: "4. Pakistan ke qaumi shair (National Poet) kaun hain?", opts: ["Mirza Ghalib", "Allama Iqbal", "Faiz Ahmad Faiz", "Habib Jalib"], ans: 1 },
+      { q: "5. Pani ka chemical formula kya hai?", opts: ["CO2", "H2O", "NaCl", "O2"], ans: 1 },
+      { q: "6. Duniya ka sab se bara bar-e-azam (continent) konsa hai?", opts: ["Africa", "Europe", "Asia", "Australia"], ans: 2 },
+      { q: "7. Pakistan ka qaumi khel (National Sport) konsa hai?", opts: ["Cricket", "Hockey", "Squash", "Football"], ans: 1 },
+      { q: "8. Ek hafte mein kitne din hote hain?", opts: ["5", "6", "7", "8"], ans: 2 },
+      { q: "9. Computer ka 'Brain' kis hissay ko kaha jata hai?", opts: ["RAM", "Monitor", "CPU", "Keyboard"], ans: 2 },
+      { q: "10. Pakistan ki qaumi zuban konsi hai?", opts: ["Punjabi", "Urdu", "Sindhi", "Pashto"], ans: 1 }
+    ];
+
+    const SECONDS_PER_Q = 10;
+    let idx = 0, score = 0, timeLeft = SECONDS_PER_Q, interval = null;
+    let startTime = 0, pName = "", pId = "", disqualified = false, alreadySubmitted = false;
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && interval && !alreadySubmitted) {
+        disqualified = true;
+        finishQuiz();
+      }
+    });
+
+    function startQuiz() {
+      pName = document.getElementById("playerName").value.trim();
+      pId = document.getElementById("playerId").value.trim();
+      if (!pName || !pId) return alert("Naam aur WhatsApp/TID dono likhna zaroori hain.");
+      idx = 0; score = 0; disqualified = false; alreadySubmitted = false;
+      startTime = Date.now();
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      clearInterval(interval);
+      if (idx >= questions.length) return finishQuiz();
+      timeLeft = SECONDS_PER_Q;
+      const item = questions[idx];
+
+      document.getElementById("app").innerHTML = `
+        <div class="top-bar">
+          <span>Sawal ${idx + 1} / ${questions.length}</span>
+          <span class="timer" id="timer">${timeLeft}s</span>
+        </div>
+        <div class="question">${item.q}</div>
+        <div class="options">
+          ${item.opts.map((o, i) => `<button class="opt" onclick="selectAns(${i})">${o}</button>`).join("")}
+        </div>
+      `;
+
+      interval = setInterval(() => {
+        timeLeft--;
+        const tEl = document.getElementById("timer");
+        if (tEl) tEl.textContent = timeLeft + "s";
+        if (timeLeft <= 0) {
+          clearInterval(interval);
+          idx++;
+          renderQuestion();
+        }
+      }, 1000);
+    }
+
+    function selectAns(chosen) {
+      clearInterval(interval);
+      if (chosen === questions[idx].ans) {
+        score += 10 + timeLeft;
+      }
+      idx++;
+      renderQuestion();
+    }
+
+    function sendToGoogleSheet(payload) {
+      if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes("PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE")) {
+        document.getElementById("syncStatus").textContent = "Note: Google Sheet URL abhi set nahi kiya gaya.";
+        return;
+      }
+
+      fetch(GOOGLE_SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      })
+      .then(() => {
+        const el = document.getElementById("syncStatus");
+        if (el) el.textContent = "Result Google Sheet mein automatic save ho gaya hai.";
+      })
+      .catch(() => {
+        const el = document.getElementById("syncStatus");
+        if (el) el.textContent = "Sheet sync mein masla aaya; result ka screenshot zaroor lein.";
+      });
+    }
+
+    function finishQuiz() {
+      if (alreadySubmitted) return;
+      alreadySubmitted = true;
+      clearInterval(interval);
+
+      const totalSec = Number(((Date.now() - startTime) / 1000).toFixed(1));
+      const statusText = disqualified ? "Tab Switch Detected (Invalid)" : "Completed";
+
+      document.getElementById("app").innerHTML = `
+        <h2>Quiz Mukammal!</h2>
+        <div class="summary-box">
+          <strong>Player:</strong> ${pName} (${pId})<br/>
+          <strong>Status:</strong> ${statusText}<br/>
+          <strong>Final Score:</strong> ${score}<br/>
+          <strong>Total Time Taken:</strong> ${totalSec} seconds
+        </div>
+        <p class="sync-msg" id="syncStatus">Result Google Sheet mein bheja ja raha hai...</p>
+      `;
+
+      sendToGoogleSheet({
+        name: pName,
+        playerId: pId,
+        status: statusText,
+        score: score,
+        timeTaken: totalSec
+      });
+    }
+  </script>
+</body>
+</html>
