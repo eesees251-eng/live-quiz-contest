@@ -1,33 +1,383 @@
-const MAX_SEATS = 50; // Display text ke liye (50 ya 100)
-const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyB_yFKf9R23KajA1T1WgPVN4ntz6Le7n2AxO3DkZ47IxtIcHMU6hClHzh8H6Fu9eH5/exec";
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Skill Quiz Contest</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    h1, h2, h3 { margin-top: 0; }
+    .badge {
+      display: inline-block;
+      background: #0ea5e9;
+      color: #fff;
+      font-size: 12px;
+      font-weight: bold;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .info-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+    label {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 6px;
+      color: #e2e8f0;
+    }
+    input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 15px;
+      margin-bottom: 14px;
+    }
+    button {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 8px;
+      background: #22c55e;
+      color: #052e16;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover { background: #16a34a; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      font-size: 14px;
+      color: #94a3b8;
+    }
+    .timer {
+      background: #334155;
+      color: #fbbf24;
+      font-weight: bold;
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+    .opt-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      font-size: 15px;
+      font-weight: normal;
+    }
+    .opt-btn:hover {
+      background: #334155;
+      border-color: #38bdf8;
+    }
+    .full-box {
+      padding: 20px;
+      border: 2px solid #e11d48;
+      border-radius: 10px;
+      background: #fff1f2;
+      color: #881337;
+    }
+    .result-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 16px;
+      line-height: 1.7;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="badge" id="seat-badge">Limited Seats: 50</span>
 
-async function submitQuizResult(payload) {
-  try {
-    const res = await fetch(GOOGLE_SCRIPT_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload)
+    <!-- 1. START SCREEN -->
+    <div id="start-screen">
+      <h2>Live Skill Quiz Contest</h2>
+      <div class="info-box" id="rules-info">
+        • Har sawal ke liye timer chalega — jitna jaldi sahi jawab, utne zyada points.<br />
+        • Quiz ke dauran tab switch ya app minimize karne par entry invalid mark ho sakti hai.
+      </div>
+
+      <label for="player-name">Apna Asli Naam (Player Name)</label>
+      <input type="text" id="player-name" placeholder="Maslan: Daniyal" required />
+
+      <label for="player-id">WhatsApp Number ya Payment TID</label>
+      <input type="text" id="player-id" placeholder="Maslan: 03114829185 ya TID" required />
+
+      <button id="start-btn" onclick="startQuiz()">Start Quiz</button>
+    </div>
+
+    <!-- 2. QUIZ SCREEN -->
+    <div id="quiz-screen" class="hidden">
+      <div class="top-bar">
+        <span id="q-progress">Question 1 / 5</span>
+        <span class="timer" id="timer-box">10s</span>
+      </div>
+      <h3 id="q-text">Sawal yahan aayega...</h3>
+      <div id="options-box"></div>
+    </div>
+
+    <!-- 3. RESULT / STATUS SCREEN -->
+    <div id="result-screen" class="hidden">
+      <h2>Quiz Status</h2>
+      <div id="result-box">Submitting result...</div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // APNI SETTINGS YAHAN UPDATE KAREIN
+    // ==========================================
+    const MAX_SEATS = 50; // 50 ya 100 rakhein
+    const SECONDS_PER_Q = 10; // Har sawal ke seconds
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyB_yFKf9R23KajA1T1WgPVN4ntz6Le7n2AxO3DkZ47IxtIcHMU6hClHzh8H6Fu9eH5/exec";
+
+    // Sawalat, options aur sahi option ka index (0 = pehla, 1 = doosra, 2 = teesra, 3 = chautha)
+    const questions = [
+      {
+        q: "1. Pakistan ka qaumi khel (National Sport) kaun sa hai?",
+        opts: ["Cricket", "Hockey", "Squash", "Football"],
+        ans: 1
+      },
+      {
+        q: "2. Lahore kis darya ke kinare waqay hai?",
+        opts: ["Indus", "Ravi", "Chenab", "Jhelum"],
+        ans: 1
+      },
+      {
+        q: "3. HTML mein sab se bari heading ke liye kaun sa tag use hota hai?",
+        opts: ["<h6>", "<head>", "<h1>", "<header>"],
+        ans: 2
+      },
+      {
+        q: "4. 1 minute mein kitne seconds hotay hain?",
+        opts: ["30", "60", "90", "100"],
+        ans: 1
+      },
+      {
+        q: "5. Pakistan ka dar-ul-hakoomat (Capital) kaun sa shehar hai?",
+        opts: ["Karachi", "Lahore", "Islamabad", "Multan"],
+        ans: 2
+      }
+    ];
+
+    // ==========================================
+    // QUIZ STATE
+    // ==========================================
+    let playerName = "";
+    let playerId = "";
+    let currentIndex = 0;
+    let score = 0;
+    let totalTimeTaken = 0;
+    let timeLeft = SECONDS_PER_Q;
+    let timerInterval = null;
+    let quizActive = false;
+    let invalidDueToSwitch = false;
+
+    document.getElementById("seat-badge").textContent = `Limited Seats: ${MAX_SEATS}`;
+    document.getElementById("rules-info").innerHTML = `
+      • Total Sawalat: <strong>${questions.length}</strong> &nbsp;|&nbsp; Har sawal: <strong>${SECONDS_PER_Q}s</strong><br />
+      • Har sahi jawab par <strong>10 points + bache hue seconds</strong> milenge.<br />
+      • Quiz ke dauran tab switch karne par entry <strong>Tab Switch Detected (Invalid)</strong> mark hogi.
+    `;
+
+    // Tab switch / visibility check
+    document.addEventListener("visibilitychange", function () {
+      if (quizActive && document.hidden) {
+        invalidDueToSwitch = true;
+        finishQuiz("Tab Switch Detected (Invalid)");
+      }
     });
 
-    const result = await res.json();
+    function startQuiz() {
+      const nameInput = document.getElementById("player-name").value.trim();
+      const idInput = document.getElementById("player-id").value.trim();
 
-    if (result.status === "full") {
-      showSeatsFullScreen(result.message);
-      return;
+      if (!nameInput || !idInput) {
+        alert("Baraye meherbani apna naam aur WhatsApp / Payment TID dono likhein.");
+        return;
+      }
+
+      playerName = nameInput;
+      playerId = idInput;
+      currentIndex = 0;
+      score = 0;
+      totalTimeTaken = 0;
+      invalidDueToSwitch = false;
+      quizActive = true;
+
+      document.getElementById("start-screen").classList.add("hidden");
+      document.getElementById("result-screen").classList.add("hidden");
+      document.getElementById("quiz-screen").classList.remove("hidden");
+
+      renderQuestion();
     }
 
-    showNormalResultScreen(payload, result.remainingSeats);
-  } catch (error) {
-    alert("Network ya server error aaya: " + error.message);
-  }
-}
+    function renderQuestion() {
+      if (!quizActive) return;
 
-function showSeatsFullScreen(msg) {
-  const box = document.getElementById("result-box"); // Apne result/status container ki ID rakhein
-  box.innerHTML = `
-    <div style="padding:20px; border:2px solid #e11d48; border-radius:10px; background:#fff1f2; color:#881337;">
-      <h3>Seats Full!</h3>
-      <p>${msg || "Is contest ki limited seats mukammal ho chuki hain."}</p>
-    </div>
-  `;
-}
+      if (currentIndex >= questions.length) {
+        finishQuiz("Completed");
+        return;
+      }
+
+      const item = questions[currentIndex];
+      timeLeft = SECONDS_PER_Q;
+
+      document.getElementById("q-progress").textContent = `Question ${currentIndex + 1} / ${questions.length}`;
+      document.getElementById("q-text").textContent = item.q;
+      document.getElementById("timer-box").textContent = `${timeLeft}s`;
+
+      const optionsBox = document.getElementById("options-box");
+      optionsBox.innerHTML = "";
+
+      item.opts.forEach((optText, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "opt-btn";
+        btn.textContent = optText;
+        btn.onclick = () => selectAnswer(idx);
+        optionsBox.appendChild(btn);
+      });
+
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        totalTimeTaken += 1;
+        document.getElementById("timer-box").textContent = `${Math.max(0, timeLeft)}s`;
+
+        if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          currentIndex++;
+          renderQuestion();
+        }
+      }, 1000);
+    }
+
+    function selectAnswer(selectedIdx) {
+      if (!quizActive) return;
+      clearInterval(timerInterval);
+
+      const spentOnQ = Math.max(0.1, SECONDS_PER_Q - timeLeft);
+      totalTimeTaken = Number((totalTimeTaken - (SECONDS_PER_Q - timeLeft) + spentOnQ).toFixed(1));
+
+      const correctIdx = questions[currentIndex].ans;
+      if (selectedIdx === correctIdx) {
+        score += 10 + Math.max(0, timeLeft);
+      }
+
+      currentIndex++;
+      renderQuestion();
+    }
+
+    function finishQuiz(statusText) {
+      quizActive = false;
+      clearInterval(timerInterval);
+
+      document.getElementById("quiz-screen").classList.add("hidden");
+      document.getElementById("result-screen").classList.remove("hidden");
+      document.getElementById("result-box").innerHTML = "Result save ho raha hai, baraye meherbani intezar karein...";
+
+      const payload = {
+        playerName: playerName,
+        playerId: playerId,
+        status: invalidDueToSwitch ? "Tab Switch Detected (Invalid)" : statusText,
+        score: invalidDueToSwitch ? 0 : score,
+        timeTaken: Number(totalTimeTaken.toFixed(1))
+      };
+
+      submitQuizResult(payload);
+    }
+
+    async function submitQuizResult(payload) {
+      try {
+        const res = await fetch(GOOGLE_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await res.json();
+
+        if (result.status === "full") {
+          showSeatsFullScreen(result.message);
+          return;
+        }
+
+        showNormalResultScreen(payload, result.remainingSeats);
+      } catch (error) {
+        document.getElementById("result-box").innerHTML = `
+          <div class="full-box">
+            <h3>Submission Error</h3>
+            <p>Network ya server error aaya: ${error.message}</p>
+          </div>
+        `;
+      }
+    }
+
+    function showSeatsFullScreen(msg) {
+      const box = document.getElementById("result-box");
+      box.innerHTML = `
+        <div class="full-box">
+          <h3>Seats Full!</h3>
+          <p>${msg || "Is contest ki limited seats mukammal ho chuki hain."}</p>
+        </div>
+      `;
+    }
+
+    function showNormalResultScreen(payload, remainingSeats) {
+      const box = document.getElementById("result-box");
+      const seatsNote = typeof remainingSeats === "number"
+        ? `<p><strong>Remaining Seats:</strong> ${remainingSeats} / ${MAX_SEATS}</p>`
+        : "";
+
+      box.innerHTML = `
+        <div class="result-box">
+          <p><strong>Player:</strong> ${payload.playerName} (${payload.playerId})</p>
+          <p><strong>Status:</strong> ${payload.status}</p>
+          <p><strong>Final Score:</strong> ${payload.score}</p>
+          <p><strong>Total Time Taken:</strong> ${payload.timeTaken} seconds</p>
+          ${seatsNote}
+        </div>
+      `;
+    }
+  </script>
+</body>
+</html>
