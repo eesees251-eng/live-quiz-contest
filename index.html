@@ -248,7 +248,6 @@
   </div>
 
   <script>
-    // APNA DEPLOYED GOOGLE APPS SCRIPT WEB APP URL YAHAN DALEIN:
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwC330yumWalj0MIwQ-pA6MrZ1DryLch242nla2OZsTAq5EFQ3U3AoOLfBiHj8B7X9Fgw/exec";
     const MAX_SEATS = 50;
     const SECONDS_PER_QUESTION = 10;
@@ -314,7 +313,7 @@
       const summaryEl = document.getElementById("liveSummary");
       const tbody = document.getElementById("leaderboardBody");
 
-      if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes("https://script.google.com/macros/s/AKfycbwC330yumWalj0MIwQ-pA6MrZ1DryLch242nla2OZsTAq5EFQ3U3AoOLfBiHj8B7X9Fgw/exec")) {
+      if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes("YOUR_NEW_DEPLOYMENT_ID")) {
         updateSeatBadges(MAX_SEATS, MAX_SEATS);
         summaryEl.textContent = "GOOGLE_SCRIPT_URL abhi set nahi hua.";
         tbody.innerHTML = '<tr><td colspan="5">Web App URL daal kar deploy karein.</td></tr>';
