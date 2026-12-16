@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Live Quiz Contest & Live Results</title>
+  <title>Live Quiz Contest</title>
   <style>
     * { box-sizing: border-box; font-family: Arial, sans-serif; }
     body {
@@ -13,14 +13,14 @@
       color: #f8fafc;
     }
     .container {
-      max-width: 840px;
+      max-width: 820px;
       margin: 0 auto;
     }
     .card {
       background: #1e293b;
       border: 1px solid #334155;
       border-radius: 12px;
-      padding: 20px;
+      padding: 22px;
       margin-bottom: 20px;
     }
     .top-bar {
@@ -31,32 +31,39 @@
       gap: 10px;
       margin-bottom: 14px;
     }
-    .badge {
-      background: #0ea5e9;
+    .seats-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #0284c7;
       color: #ffffff;
-      padding: 6px 12px;
+      padding: 8px 14px;
       border-radius: 999px;
       font-weight: bold;
       font-size: 14px;
     }
-    .timer {
+    .timer-badge {
       background: #f59e0b;
       color: #111827;
-      padding: 6px 12px;
+      padding: 8px 14px;
       border-radius: 999px;
       font-weight: bold;
-      font-size: 14px;
+      font-size: 15px;
+    }
+    .timer-badge.urgent {
+      background: #ef4444;
+      color: #ffffff;
     }
     label.field-label {
       display: block;
-      margin-top: 12px;
+      margin-top: 14px;
       margin-bottom: 6px;
       font-weight: bold;
       font-size: 14px;
     }
     input[type="text"] {
       width: 100%;
-      padding: 10px 12px;
+      padding: 11px 13px;
       border-radius: 8px;
       border: 1px solid #475569;
       background: #0f172a;
@@ -64,31 +71,49 @@
       font-size: 15px;
     }
     .question-box {
-      margin-top: 16px;
-      padding: 14px;
+      padding: 16px;
       border-radius: 10px;
       background: #0f172a;
       border: 1px solid #334155;
     }
+    .q-progress {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+    .q-title {
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
     .option {
-      display: block;
-      margin: 8px 0;
-      padding: 10px;
+      display: flex;
+      align-items: center;
+      margin: 10px 0;
+      padding: 12px;
       border-radius: 8px;
       background: #1e293b;
       border: 1px solid #334155;
       cursor: pointer;
+      font-size: 15px;
     }
-    .option input { margin-right: 8px; }
+    .option:hover {
+      border-color: #38bdf8;
+    }
+    .option input {
+      margin-right: 10px;
+      transform: scale(1.15);
+    }
     .btn-row {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
-      margin-top: 16px;
+      margin-top: 18px;
       align-items: center;
     }
     button {
-      padding: 11px 18px;
+      padding: 12px 20px;
       border: none;
       border-radius: 8px;
       background: #22c55e;
@@ -98,28 +123,27 @@
       cursor: pointer;
     }
     button:disabled {
-      opacity: 0.6;
+      opacity: 0.55;
       cursor: not-allowed;
+    }
+    .btn-next {
+      background: #38bdf8;
+      color: #082f49;
     }
     .btn-secondary {
       background: #3b82f6;
       color: #ffffff;
-      padding: 9px 14px;
+      padding: 8px 14px;
       font-size: 13px;
     }
-    .btn-reset {
-      background: #64748b;
-      color: #ffffff;
-      padding: 11px 16px;
-      font-size: 14px;
-    }
     .msg {
-      margin-top: 14px;
-      padding: 12px;
+      margin-top: 16px;
+      padding: 13px;
       border-radius: 8px;
       background: #0f172a;
       border-left: 4px solid #38bdf8;
       white-space: pre-line;
+      line-height: 1.5;
     }
     table {
       width: 100%;
@@ -145,33 +169,59 @@
 </head>
 <body>
   <div class="container">
-    <div class="card">
+    <!-- SCREEN 1: SIRF NAME, NUMBER/TID, REMAINING SEATS & START QUIZ -->
+    <div class="card" id="startScreen">
       <div class="top-bar">
         <h2 style="margin:0;">Live Quiz Contest</h2>
-        <div>
-          <span class="badge" id="seatsBadge">Remaining Seats: Loading...</span>
-          <span class="timer" id="timerBadge">Time: 0s</span>
-        </div>
+        <span class="seats-banner" id="startSeatsBadge">Remaining Seats: Loading...</span>
+      </div>
+      <p style="margin:0 0 10px 0; color:#cbd5e1; font-size:14px;">
+        Quiz shuru karne ke liye apna naam aur number ya payment TID likhein. Har sawal ka waqt <strong>10 seconds</strong> hoga.
+      </p>
+
+      <label class="field-label" for="playerName">Player Name</label>
+      <input type="text" id="playerName" placeholder="Apna poora naam likhein" />
+
+      <label class="field-label" for="playerId">Number ya Payment TID</label>
+      <input type="text" id="playerId" placeholder="Apna mobile number ya TID likhein" />
+
+      <div class="btn-row">
+        <button type="button" id="startQuizBtn">Start Quiz</button>
       </div>
 
-      <form id="quizForm">
-        <label class="field-label" for="playerName">Player Name</label>
-        <input type="text" id="playerName" required placeholder="Apna poora naam likhein" />
-
-        <label class="field-label" for="playerId">Player ID / Payment TID</label>
-        <input type="text" id="playerId" required placeholder="Apni ID ya Transaction ID likhein" />
-
-        <div id="questionsContainer"></div>
-
-        <div class="btn-row">
-          <button type="submit" id="submitBtn">Submit Quiz</button>
-          <button type="button" class="btn-reset" id="resetBtn" style="display:none;">Next Player / Reset</button>
-        </div>
-
-        <div id="statusMessage" class="msg" style="display:none;"></div>
-      </form>
+      <div id="startError" class="msg" style="display:none; border-left-color:#ef4444;"></div>
     </div>
 
+    <!-- SCREEN 2: QUIZ QUESTIONS (10 SECONDS PER QUESTION) -->
+    <div class="card" id="quizScreen" style="display:none;">
+      <div class="top-bar">
+        <div>
+          <span class="seats-banner" id="quizSeatsBadge">Remaining Seats: --</span>
+        </div>
+        <span class="timer-badge" id="questionTimer">Time Left: 10s</span>
+      </div>
+
+      <div id="activePlayerInfo" style="font-size:13px; color:#94a3b8; margin-bottom:12px;"></div>
+
+      <div class="question-box">
+        <div class="q-progress" id="questionProgress">Question 1</div>
+        <div class="q-title" id="questionText"></div>
+        <div id="optionsList"></div>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn-next" id="nextQuestionBtn">Next Question</button>
+        <button type="button" id="finishQuizBtn" style="display:none;">Submit Quiz</button>
+      </div>
+    </div>
+
+    <!-- SCREEN 3: RESULT STATUS -->
+    <div class="card" id="resultScreen" style="display:none;">
+      <h3 style="margin-top:0;">Quiz Status</h3>
+      <div id="resultMessage" class="msg"></div>
+    </div>
+
+    <!-- LIVE LEADERBOARD -->
     <div class="card">
       <div class="top-bar">
         <h3 style="margin:0;">Live Result Leaderboard</h3>
@@ -184,9 +234,9 @@
             <tr>
               <th>Rank</th>
               <th>Player Name</th>
-              <th>Player ID</th>
+              <th>Player ID / TID</th>
               <th>Score</th>
-              <th>Time (sec)</th>
+              <th>Total Time</th>
             </tr>
           </thead>
           <tbody id="leaderboardBody">
@@ -198,62 +248,43 @@
   </div>
 
   <script>
-    // APNA NAYA APPS SCRIPT WEB APP URL YAHAN DALEIN:
-    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwC330yumWalj0MIwQ-pA6MrZ1DryLch242nla2OZsTAq5EFQ3U3AoOLfBiHj8B7X9Fgw/exec";
+    // APNA DEPLOYED GOOGLE APPS SCRIPT WEB APP URL YAHAN DALEIN:
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/YOUR_NEW_DEPLOYMENT_ID/exec";
     const MAX_SEATS = 50;
+    const SECONDS_PER_QUESTION = 10;
 
     // Apne quiz ke sawal yahan edit karein (answer = correct option index 0, 1, 2, 3):
     const QUESTIONS = [
       {
-        q: "1. Pakistan ka darul-hukoomat (Capital) kaunsa shehar hai?",
+        q: "Pakistan ka darul-hukoomat (Capital) kaunsa shehar hai?",
         options: ["Lahore", "Islamabad", "Karachi", "Multan"],
         answer: 1
       },
       {
-        q: "2. 15 + 25 kitna hota hai?",
+        q: "15 + 25 kitna hota hai?",
         options: ["30", "35", "40", "45"],
         answer: 2
       },
       {
-        q: "3. HTML kis cheez ke liye istemal hota hai?",
+        q: "HTML kis cheez ke liye istemal hota hai?",
         options: ["Database", "Web Pages", "Engine Oil", "Spreadsheet"],
+        answer: 1
+      },
+      {
+        q: "24 ghante mein kitne minutes hote hain?",
+        options: ["1200", "1440", "1600", "1800"],
         answer: 1
       }
     ];
 
-    let secondsElapsed = 0;
-    let timerInterval = null;
-    let isSubmitted = false;
-
-    function renderQuestions() {
-      const container = document.getElementById("questionsContainer");
-      container.innerHTML = QUESTIONS.map((item, qIndex) => {
-        const optsHtml = item.options.map((opt, oIndex) => `
-          <label class="option">
-            <input type="radio" name="q${qIndex}" value="${oIndex}" required />
-            ${escapeHtml(opt)}
-          </label>
-        `).join("");
-        return `
-          <div class="question-box">
-            <div style="font-weight:bold; margin-bottom:6px;">${escapeHtml(item.q)}</div>
-            ${optsHtml}
-          </div>
-        `;
-      }).join("");
-    }
-
-    function startTimer() {
-      clearInterval(timerInterval);
-      secondsElapsed = 0;
-      document.getElementById("timerBadge").textContent = "Time: 0s";
-      timerInterval = setInterval(() => {
-        if (!isSubmitted) {
-          secondsElapsed++;
-          document.getElementById("timerBadge").textContent = "Time: " + secondsElapsed + "s";
-        }
-      }, 1000);
-    }
+    let currentQuestionIndex = 0;
+    let timeLeftForQuestion = SECONDS_PER_QUESTION;
+    let questionInterval = null;
+    let totalTimeElapsed = 0;
+    let userAnswers = new Array(QUESTIONS.length).fill(null);
+    let isSubmitting = false;
+    let currentRemainingSeats = MAX_SEATS;
+    let seatsLoaded = false;
 
     function escapeHtml(str) {
       return String(str)
@@ -263,12 +294,28 @@
         .replace(/"/g, "&quot;");
     }
 
+    function updateSeatBadges(rem, maxS) {
+      currentRemainingSeats = rem;
+      const text = "Remaining Seats: " + rem + " / " + maxS;
+      document.getElementById("startSeatsBadge").textContent = text;
+      document.getElementById("quizSeatsBadge").textContent = text;
+
+      const startBtn = document.getElementById("startQuizBtn");
+      if (rem <= 0) {
+        startBtn.disabled = true;
+        startBtn.textContent = "Seats Full";
+      } else {
+        startBtn.disabled = false;
+        startBtn.textContent = "Start Quiz";
+      }
+    }
+
     async function loadLiveResults() {
       const summaryEl = document.getElementById("liveSummary");
       const tbody = document.getElementById("leaderboardBody");
-      const badge = document.getElementById("seatsBadge");
 
-      if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes("YOUR_NEW_DEPLOYMENT_ID")) {
+      if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes("https://script.google.com/macros/s/AKfycbwC330yumWalj0MIwQ-pA6MrZ1DryLch242nla2OZsTAq5EFQ3U3AoOLfBiHj8B7X9Fgw/exec")) {
+        updateSeatBadges(MAX_SEATS, MAX_SEATS);
         summaryEl.textContent = "GOOGLE_SCRIPT_URL abhi set nahi hua.";
         tbody.innerHTML = '<tr><td colspan="5">Web App URL daal kar deploy karein.</td></tr>';
         return;
@@ -281,7 +328,8 @@
         if (data.status === "ok") {
           const rem = typeof data.remainingSeats === "number" ? data.remainingSeats : MAX_SEATS;
           const maxS = data.maxSeats || MAX_SEATS;
-          badge.textContent = "Remaining Seats: " + rem + " / " + maxS;
+          seatsLoaded = true;
+          updateSeatBadges(rem, maxS);
           summaryEl.textContent = "Total Completed Entries: " + data.completedCount + " | Remaining Seats: " + rem;
 
           if (!data.leaderboard || data.leaderboard.length === 0) {
@@ -299,47 +347,148 @@
             </tr>
           `).join("");
         } else {
-          summaryEl.textContent = "Live result load nahi ho saka: " + (data.message || "");
+          summaryEl.textContent = "Live result load nahi ho saka.";
         }
       } catch (err) {
         summaryEl.textContent = "Live result fetch karte waqt error aaya.";
       }
     }
 
-    document.getElementById("quizForm").addEventListener("submit", async function(e) {
-      e.preventDefault();
-      if (isSubmitted) return;
+    function startQuiz() {
+      const nameInput = document.getElementById("playerName");
+      const idInput = document.getElementById("playerId");
+      const errBox = document.getElementById("startError");
+
+      const playerName = nameInput.value.trim();
+      const playerId = idInput.value.trim();
+
+      if (!playerName || !playerId) {
+        errBox.style.display = "block";
+        errBox.textContent = "Meharbani farma kar Player Name aur Number ya Payment TID dono fill karein.";
+        return;
+      }
+
+      if (seatsLoaded && currentRemainingSeats <= 0) {
+        errBox.style.display = "block";
+        errBox.textContent = "Maafi chahte hain! Is quiz contest ki tamam seats full ho chuki hain.";
+        return;
+      }
+
+      errBox.style.display = "none";
+      document.getElementById("startScreen").style.display = "none";
+      document.getElementById("quizScreen").style.display = "block";
+      document.getElementById("activePlayerInfo").textContent =
+        "Player: " + playerName + "  |  ID / TID: " + playerId;
+
+      currentQuestionIndex = 0;
+      totalTimeElapsed = 0;
+      userAnswers = new Array(QUESTIONS.length).fill(null);
+      showQuestion(0);
+    }
+
+    function showQuestion(index) {
+      currentQuestionIndex = index;
+      const item = QUESTIONS[index];
+      const isLast = index === QUESTIONS.length - 1;
+
+      document.getElementById("questionProgress").textContent =
+        "Question " + (index + 1) + " of " + QUESTIONS.length + " (" + SECONDS_PER_QUESTION + "s limit)";
+      document.getElementById("questionText").textContent = item.q;
+
+      const optionsList = document.getElementById("optionsList");
+      optionsList.innerHTML = item.options.map((opt, oIndex) => {
+        const checked = userAnswers[index] === oIndex ? "checked" : "";
+        return `
+          <label class="option">
+            <input type="radio" name="currentOpt" value="${oIndex}" ${checked} onchange="selectOption(${oIndex})" />
+            ${escapeHtml(opt)}
+          </label>
+        `;
+      }).join("");
+
+      document.getElementById("nextQuestionBtn").style.display = isLast ? "none" : "inline-block";
+      document.getElementById("finishQuizBtn").style.display = isLast ? "inline-block" : "none";
+
+      startQuestionCountdown();
+    }
+
+    window.selectOption = function(oIndex) {
+      userAnswers[currentQuestionIndex] = oIndex;
+    };
+
+    function startQuestionCountdown() {
+      clearInterval(questionInterval);
+      timeLeftForQuestion = SECONDS_PER_QUESTION;
+      const timerEl = document.getElementById("questionTimer");
+      timerEl.textContent = "Time Left: " + timeLeftForQuestion + "s";
+      timerEl.classList.remove("urgent");
+
+      questionInterval = setInterval(() => {
+        timeLeftForQuestion--;
+        totalTimeElapsed++;
+
+        if (timeLeftForQuestion < 0) {
+          timeLeftForQuestion = 0;
+        }
+
+        timerEl.textContent = "Time Left: " + timeLeftForQuestion + "s";
+        if (timeLeftForQuestion <= 3) {
+          timerEl.classList.add("urgent");
+        }
+
+        if (timeLeftForQuestion <= 0) {
+          clearInterval(questionInterval);
+          handleTimeUpForQuestion();
+        }
+      }, 1000);
+    }
+
+    function handleTimeUpForQuestion() {
+      if (currentQuestionIndex < QUESTIONS.length - 1) {
+        showQuestion(currentQuestionIndex + 1);
+      } else {
+        submitQuiz();
+      }
+    }
+
+    function handleNextClick() {
+      clearInterval(questionInterval);
+      if (currentQuestionIndex < QUESTIONS.length - 1) {
+        showQuestion(currentQuestionIndex + 1);
+      } else {
+        submitQuiz();
+      }
+    }
+
+    async function submitQuiz() {
+      if (isSubmitting) return;
+      isSubmitting = true;
+      clearInterval(questionInterval);
+
+      document.getElementById("nextQuestionBtn").disabled = true;
+      document.getElementById("finishQuizBtn").disabled = true;
 
       const playerName = document.getElementById("playerName").value.trim();
       const playerId = document.getElementById("playerId").value.trim();
-      const submitBtn = document.getElementById("submitBtn");
-      const resetBtn = document.getElementById("resetBtn");
-      const msgBox = document.getElementById("statusMessage");
-
-      if (!playerName || !playerId) return;
 
       let score = 0;
       QUESTIONS.forEach((item, idx) => {
-        const selected = document.querySelector(`input[name="q${idx}"]:checked`);
-        if (selected && Number(selected.value) === item.answer) {
+        if (userAnswers[idx] !== null && Number(userAnswers[idx]) === item.answer) {
           score++;
         }
       });
 
-      isSubmitted = true;
-      clearInterval(timerInterval);
-      submitBtn.disabled = true;
-      submitBtn.textContent = "Submitting...";
-
-      msgBox.style.display = "block";
-      msgBox.textContent = "Aapka result Google Sheet mein bheja ja raha hai...";
+      document.getElementById("quizScreen").style.display = "none";
+      document.getElementById("resultScreen").style.display = "block";
+      const resultMsg = document.getElementById("resultMessage");
+      resultMsg.textContent = "Aapka result Google Sheet mein submit ho raha hai...";
 
       const payload = {
         playerName: playerName,
         playerId: playerId,
         status: "Completed",
         score: score,
-        timeTaken: secondsElapsed
+        timeTaken: totalTimeElapsed
       };
 
       try {
@@ -350,31 +499,22 @@
           body: JSON.stringify(payload)
         });
 
-        msgBox.textContent = `Shukriya ${playerName}! Aapka Score: ${score}/${QUESTIONS.length} aur Time: ${secondsElapsed}s submit ho gaya hai.`;
-        resetBtn.style.display = "inline-block";
+        resultMsg.textContent =
+          `Shukriya ${playerName}!\n` +
+          `Score: ${score} / ${QUESTIONS.length}\n` +
+          `Time Taken: ${totalTimeElapsed} seconds`;
+
         setTimeout(loadLiveResults, 1800);
       } catch (err) {
-        isSubmitted = false;
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Submit Quiz";
-        msgBox.textContent = "Submit karte waqt masla aaya. Dobara koshish karein.";
+        resultMsg.textContent = "Result submit karte waqt masla aaya. Meharbani farma kar dobara koshish karein.";
       }
-    });
+    }
 
-    document.getElementById("resetBtn").addEventListener("click", function() {
-      isSubmitted = false;
-      document.getElementById("quizForm").reset();
-      document.getElementById("submitBtn").disabled = false;
-      document.getElementById("submitBtn").textContent = "Submit Quiz";
-      document.getElementById("resetBtn").style.display = "none";
-      document.getElementById("statusMessage").style.display = "none";
-      startTimer();
-    });
-
+    document.getElementById("startQuizBtn").addEventListener("click", startQuiz);
+    document.getElementById("nextQuestionBtn").addEventListener("click", handleNextClick);
+    document.getElementById("finishQuizBtn").addEventListener("click", submitQuiz);
     document.getElementById("refreshBtn").addEventListener("click", loadLiveResults);
 
-    renderQuestions();
-    startTimer();
     loadLiveResults();
     setInterval(loadLiveResults, 15000);
   </script>
